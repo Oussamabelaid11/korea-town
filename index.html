@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Korea Town — Épicerie Asiatique | Détail &amp; Pro</title>
+<meta name="description" content="Korea Town : votre épicerie asiatique en Tunisie. Produits japonais, coréens, thaïlandais et vietnamiens — au détail et en gros pour les restaurants.">
+<style>
+  :root{
+    --red:#C8102E; --red-dark:#9B0B22; --ink:#1a1a1a; --cream:#faf6f0;
+    --card:#ffffff; --muted:#6b6560; --gold:#c9a227; --radius:14px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--cream);color:var(--ink)}
+  a{color:inherit;text-decoration:none}
+  /* Header */
+  header{position:sticky;top:0;z-index:50;background:var(--ink);color:#fff;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+  .topbar{background:var(--red);text-align:center;font-size:.8rem;padding:6px 12px;letter-spacing:.5px}
+  .nav{display:flex;align-items:center;gap:16px;max-width:1200px;margin:0 auto;padding:12px 20px}
+  .logo{display:flex;flex-direction:column;line-height:1.1}
+  .logo b{font-size:1.35rem;letter-spacing:2px}
+  .logo b span{color:var(--red)}
+  .logo small{font-size:.68rem;color:#bbb;letter-spacing:3px}
+  .nav .search{flex:1;display:flex}
+  .nav input{flex:1;padding:10px 14px;border:none;border-radius:10px 0 0 10px;font-size:.95rem;outline:none}
+  .nav .search button{background:var(--red);border:none;color:#fff;padding:0 16px;border-radius:0 10px 10px 0;cursor:pointer;font-size:1rem}
+  .cart-btn{position:relative;background:transparent;border:1.5px solid #444;color:#fff;padding:9px 16px;border-radius:10px;cursor:pointer;font-size:.95rem}
+  .cart-btn:hover{border-color:var(--red)}
+  .badge{position:absolute;top:-8px;right:-8px;background:var(--red);color:#fff;font-size:.7rem;min-width:20px;height:20px;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0 5px}
+  /* Hero */
+  .hero{background:linear-gradient(135deg,var(--ink) 0%,#3a1015 60%,var(--red-dark) 100%);color:#fff;text-align:center;padding:56px 20px}
+  .hero h1{font-size:clamp(1.8rem,4.5vw,3rem);letter-spacing:1px}
+  .hero h1 span{color:#ff8fa0}
+  .hero p{margin-top:12px;color:#e6d9d9;max-width:640px;margin-inline:auto;font-size:1.05rem}
+  .hero .cta{display:inline-block;margin-top:22px;background:var(--red);padding:12px 28px;border-radius:30px;font-weight:600;transition:.2s}
+  .hero .cta:hover{background:#e01535}
+  .hero .hangul{font-size:.95rem;letter-spacing:6px;color:var(--gold);margin-bottom:8px}
+  /* Filters */
+  .filters{max-width:1200px;margin:26px auto 6px;padding:0 20px;display:flex;gap:10px;flex-wrap:wrap}
+  .chip{border:1.5px solid #d8d0c6;background:#fff;padding:8px 18px;border-radius:22px;cursor:pointer;font-size:.9rem;transition:.15s}
+  .chip.active,.chip:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+  /* Grid */
+  .grid{max-width:1200px;margin:20px auto 60px;padding:0 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:22px}
+  .card{background:var(--card);border-radius:var(--radius);overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.06);display:flex;flex-direction:column;transition:.2s}
+  .card:hover{transform:translateY(-4px);box-shadow:0 10px 24px rgba(0,0,0,.12)}
+  .card .img{height:210px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+  .card img{width:100%;height:100%;object-fit:cover}
+  .tag-pro{position:absolute;top:10px;left:10px;background:var(--ink);color:var(--gold);font-size:.68rem;font-weight:700;letter-spacing:1px;padding:4px 10px;border-radius:6px}
+  .card .body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .card .cat{font-size:.7rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted)}
+  .card h3{font-size:1rem;line-height:1.3}
+  .card .size{font-size:.85rem;color:var(--muted)}
+  .card .row{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:10px}
+  .price{font-weight:700;color:var(--red);font-size:.92rem}
+  .add{background:var(--red);color:#fff;border:none;padding:9px 14px;border-radius:9px;cursor:pointer;font-size:.85rem;font-weight:600;transition:.15s}
+  .add:hover{background:var(--red-dark)}
+  .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px 0}
+  /* Sections */
+  .band{background:var(--ink);color:#fff;padding:48px 20px;text-align:center}
+  .band h2{font-size:1.5rem;margin-bottom:10px}
+  .band h2 span{color:var(--gold)}
+  .band p{color:#cfc8c0;max-width:700px;margin:0 auto;font-size:.98rem;line-height:1.6}
+  footer{background:#111;color:#aaa;padding:36px 20px;text-align:center;font-size:.88rem;line-height:2}
+  footer b{color:#fff}
+  footer .wa{color:#25D366;font-weight:600}
+  /* Cart drawer */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:.25s;z-index:98}
+  .overlay.open{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;right:-420px;width:min(400px,92vw);height:100%;background:#fff;z-index:99;transition:right .28s ease;display:flex;flex-direction:column;box-shadow:-6px 0 24px rgba(0,0,0,.2)}
+  .drawer.open{right:0}
+  .drawer header{position:static;background:var(--ink);display:flex;justify-content:space-between;align-items:center;padding:16px 20px}
+  .drawer header h2{font-size:1.1rem}
+  .drawer header button{background:none;border:none;color:#fff;font-size:1.4rem;cursor:pointer}
+  .items{flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:14px}
+  .item{display:flex;gap:12px;align-items:center;border-bottom:1px solid #eee;padding-bottom:12px}
+  .item img{width:56px;height:56px;object-fit:cover;border-radius:8px}
+  .item .inf{flex:1}
+  .item .inf b{font-size:.88rem;display:block;line-height:1.25}
+  .item .inf small{color:var(--muted)}
+  .qty{display:flex;align-items:center;gap:8px}
+  .qty button{width:26px;height:26px;border:1.5px solid #ddd;background:#fff;border-radius:7px;cursor:pointer;font-size:1rem;line-height:1}
+  .qty span{min-width:20px;text-align:center;font-weight:600;font-size:.9rem}
+  .rm{background:none;border:none;color:#c00;cursor:pointer;font-size:1.05rem}
+  .drawer .foot{padding:18px 20px;border-top:1px solid #eee}
+  .cart-total{font-size:1.05rem;margin-bottom:10px;text-align:right}
+  .cart-total b{color:var(--red)}
+  .note{font-size:.8rem;color:var(--muted);margin-bottom:12px;line-height:1.45}
+  .checkout{width:100%;background:#25D366;color:#fff;border:none;padding:14px;border-radius:11px;font-size:1rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+  .checkout:hover{background:#1eb857}
+  .checkout:disabled{background:#ccc;cursor:not-allowed}
+  /* Toast */
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ink);color:#fff;padding:12px 22px;border-radius:30px;font-size:.9rem;transition:.3s;z-index:100;opacity:0}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  @media(max-width:640px){
+    .nav{flex-wrap:wrap}
+    .nav .search{order:3;flex-basis:100%}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="topbar">🚚 Livraison en Tunisie — Tarifs professionnels pour restaurants sur demande</div>
+  <div class="nav">
+    <a href="#" class="logo">
+      <b>KOREA <span>TOWN</span></b>
+      <small>ÉPICERIE ASIATIQUE · 코리아 타운</small>
+    </a>
+    <div class="search">
+      <input id="q" type="search" placeholder="Rechercher un produit (ex : sauce soja, nori, curry…)" oninput="render()">
+      <button aria-label="Rechercher">🔍</button>
+    </div>
+    <button class="cart-btn" onclick="toggleCart(true)">🛒 Panier <span class="badge" id="count">0</span></button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hangul">코리아 타운</div>
+  <h1>Les saveurs d'Asie, <span>livrées chez vous</span></h1>
+  <p>Produits japonais, coréens, thaïlandais et vietnamiens sélectionnés pour les particuliers et les professionnels de la restauration. Commandez en quelques clics via WhatsApp.</p>
+  <a class="cta" href="#catalogue">Voir le catalogue</a>
+</section>
+
+<div class="filters" id="catalogue"></div>
+<main class="grid" id="grid"></main>
+
+<section class="band">
+  <h2>Vous êtes un <span>restaurant ou un professionnel</span> ?</h2>
+  <p>Nous fournissons les restaurants sushi et asiatiques en formats professionnels : sauce soja 20&nbsp;L, vinaigre de riz 20&nbsp;L, sauce huître 2,27&nbsp;kg, baguettes par 100 paires et plus encore. Contactez-nous sur WhatsApp pour un devis et des tarifs revendeurs.</p>
+</section>
+
+<footer>
+  <b>KOREA TOWN — Épicerie Asiatique</b><br>
+  Commandes &amp; devis : <span class="wa" id="waNum">WhatsApp</span><br>
+  Détail &amp; gros · Livraison en Tunisie<br>
+  © <span id="yr"></span> Korea Town. Tous droits réservés.
+</footer>
+
+<!-- Cart -->
+<div class="overlay" id="overlay" onclick="toggleCart(false)"></div>
+<aside class="drawer" id="drawer" aria-label="Panier">
+  <header>
+    <h2>🛒 Votre panier</h2>
+    <button onclick="toggleCart(false)" aria-label="Fermer">✕</button>
+  </header>
+  <div class="items" id="items"></div>
+  <div class="foot">
+    <div class="cart-total" id="total"></div>
+    <p class="note">Les prix sont confirmés lors de la validation de la commande. En cliquant ci-dessous, votre panier sera envoyé via WhatsApp — nous confirmons disponibilité, prix et livraison en retour.</p>
+    <button class="checkout" id="checkout" onclick="checkout()">Commander via WhatsApp ➤</button>
+  </div>
+</aside>
+
+<div class="toast" id="toast">Produit ajouté au panier ✓</div>
+
+<script src="products.js"></script>
+<script>
+/* ========= CONFIGURATION =========
+   Remplacez le numéro ci-dessous par votre numéro WhatsApp
+   au format international SANS le signe + (Tunisie : 216...)  */
+const WHATSAPP_NUMBER = "21600000000";
+/* ================================= */
+
+const CATS = {
+  "sauces":"Sauces & Huiles",
+  "riz":"Riz & Nouilles",
+  "sushi":"Univers Sushi",
+  "epicerie":"Épicerie & Condiments",
+};
+
+/* Catalogue chargé depuis products.js (modifiable via admin.html) */
+const PRODUCTS = ((window.KT_DATA || {}).products) || [];
+const fmtTND = new Intl.NumberFormat('fr-TN', {style:'currency', currency:'TND'});
+const priceTxt = p => (p.price == null ? "Prix sur demande" : fmtTND.format(p.price));
+
+let filter = "all";
+let cart = JSON.parse(localStorage.getItem("kt_cart") || "{}");
+
+function save(){ localStorage.setItem("kt_cart", JSON.stringify(cart)); }
+
+function renderFilters(){
+  const el = document.getElementById("catalogue");
+  const chips = [["all","Tout"],["pro","⭐ Format Pro"],...Object.entries(CATS)];
+  el.innerHTML = chips.map(([k,v]) =>
+    `<button class="chip ${filter===k?'active':''}" onclick="setFilter('${k}')">${v}</button>`).join("");
+}
+function setFilter(k){ filter=k; renderFilters(); render(); }
+
+function render(){
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const list = PRODUCTS.filter(p =>
+    (filter==="all" || (filter==="pro" ? p.pro : p.cat===filter)) &&
+    (!q || (p.name+" "+p.brand+" "+CATS[p.cat]).toLowerCase().includes(q))
+  );
+  document.getElementById("grid").innerHTML = list.length ? list.map(p => `
+    <article class="card">
+      <div class="img">
+        ${p.pro ? '<span class="tag-pro">FORMAT PRO</span>' : ''}
+        <img src="${p.img}" alt="${p.name} ${p.brand}" loading="lazy">
+      </div>
+      <div class="body">
+        <span class="cat">${CATS[p.cat]}</span>
+        <h3>${p.name}</h3>
+        <span class="size">${p.brand !== "—" ? p.brand + " · " : ""}${p.size}</span>
+        <div class="row">
+          <span class="price">${priceTxt(p)}</span>
+          <button class="add" onclick="add('${p.id}')">Ajouter +</button>
+        </div>
+      </div>
+    </article>`).join("") : '<p class="empty">Aucun produit trouvé.</p>';
+  renderCart();
+}
+
+function add(id){
+  cart[id] = (cart[id]||0)+1; save(); renderCart();
+  const t = document.getElementById("toast");
+  t.classList.add("show"); setTimeout(()=>t.classList.remove("show"), 1400);
+}
+function setQty(id,d){
+  cart[id] = (cart[id]||0)+d;
+  if(cart[id]<=0) delete cart[id];
+  save(); renderCart();
+}
+function removeItem(id){ delete cart[id]; save(); renderCart(); }
+
+function renderCart(){
+  const n = Object.values(cart).reduce((a,b)=>a+b,0);
+  document.getElementById("count").textContent = n;
+  const box = document.getElementById("items");
+  const entries = Object.entries(cart);
+  document.getElementById("checkout").disabled = !entries.length;
+  box.innerHTML = entries.length ? entries.map(([id,q])=>{
+    const p = PRODUCTS.find(x=>x.id===id); if(!p) return "";
+    return `<div class="item">
+      <img src="${p.img}" alt="">
+      <div class="inf"><b>${p.name}</b><small>${p.brand !== "—" ? p.brand+" · " : ""}${p.size}${p.price!=null ? " · "+fmtTND.format(p.price) : ""}</small></div>
+      <div class="qty">
+        <button onclick="setQty('${id}',-1)">−</button><span>${q}</span><button onclick="setQty('${id}',1)">+</button>
+      </div>
+      <button class="rm" onclick="removeItem('${id}')" aria-label="Retirer">🗑</button>
+    </div>`;
+  }).join("") : '<p style="color:#888;text-align:center;margin-top:30px">Votre panier est vide.</p>';
+  // Total (affiché seulement si tous les articles ont un prix)
+  const prods = entries.map(([id,q]) => [PRODUCTS.find(x=>x.id===id), q]).filter(([p])=>p);
+  const allPriced = prods.length && prods.every(([p]) => p.price != null);
+  document.getElementById("total").innerHTML = allPriced
+    ? `Total : <b>${fmtTND.format(prods.reduce((s,[p,q]) => s + p.price*q, 0))}</b>` : "";
+}
+
+function toggleCart(open){
+  document.getElementById("drawer").classList.toggle("open", open);
+  document.getElementById("overlay").classList.toggle("open", open);
+}
+
+function checkout(){
+  const entries = Object.entries(cart).map(([id,q]) => [PRODUCTS.find(x=>x.id===id), q]).filter(([p])=>p);
+  const lines = entries.map(([p,q]) =>
+    `• ${q} × ${p.name} (${p.brand !== "—" ? p.brand+", " : ""}${p.size})` +
+    (p.price != null ? ` — ${fmtTND.format(p.price*q)}` : "")
+  );
+  const allPriced = entries.length && entries.every(([p]) => p.price != null);
+  const totalLine = allPriced
+    ? `\n\nTotal estimé : ${fmtTND.format(entries.reduce((s,[p,q]) => s + p.price*q, 0))}` : "";
+  const msg = encodeURIComponent(
+    "Bonjour Korea Town 👋\nJe souhaite commander :\n\n" + lines.join("\n") + totalLine +
+    "\n\nMerci de me confirmer les prix, la disponibilité et la livraison."
+  );
+  window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, "_blank");
+}
+
+document.getElementById("yr").textContent = new Date().getFullYear();
+renderFilters(); render();
+</script>
+</body>
+</html>

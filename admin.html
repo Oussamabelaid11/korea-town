@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin — Korea Town</title>
+<style>
+  :root{--red:#C8102E;--ink:#1a1a1a;--cream:#faf6f0;--muted:#6b6560;--gold:#c9a227;--ok:#1a8f4a}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--cream);color:var(--ink)}
+  header{background:var(--ink);color:#fff;padding:14px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:10}
+  header b{letter-spacing:2px}
+  header b span{color:var(--red)}
+  header .sp{flex:1}
+  .btn{border:none;border-radius:9px;padding:9px 16px;cursor:pointer;font-size:.88rem;font-weight:600;transition:.15s}
+  .btn.red{background:var(--red);color:#fff}
+  .btn.dark{background:#333;color:#fff;border:1px solid #555}
+  .btn.green{background:var(--ok);color:#fff}
+  .btn.ghost{background:transparent;color:#ccc;border:1px solid #555}
+  .btn:hover{filter:brightness(1.15)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  main{max-width:1250px;margin:22px auto;padding:0 18px}
+  .banner{background:#fff8e6;border:1px solid #eadfa8;color:#7a6414;border-radius:10px;padding:12px 16px;font-size:.88rem;margin-bottom:16px;line-height:1.5}
+  .status{font-size:.85rem;padding:10px 14px;border-radius:9px;margin-bottom:14px;display:none}
+  .status.err{display:block;background:#fdecec;color:#a11;border:1px solid #f3c0c0}
+  .status.ok{display:block;background:#e9f8ef;color:#166b38;border:1px solid #bde5cc}
+  .status.info{display:block;background:#eef3fb;color:#23538f;border:1px solid #c4d6f0}
+  /* table */
+  .tbl{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+  .tbl th{background:var(--ink);color:#fff;font-size:.75rem;text-transform:uppercase;letter-spacing:1px;padding:11px 10px;text-align:left}
+  .tbl td{padding:9px 10px;border-bottom:1px solid #f0ebe4;vertical-align:middle}
+  .tbl tr:hover td{background:#fdfaf5}
+  .tbl img{width:46px;height:46px;object-fit:cover;border-radius:8px;display:block}
+  .tbl input[type=text],.tbl input[type=number],.tbl select{
+    width:100%;padding:7px 9px;border:1px solid #ddd4c8;border-radius:7px;font-size:.85rem;background:#fff}
+  .tbl input:focus,.tbl select:focus{outline:2px solid var(--red);border-color:transparent}
+  .tbl .w-price{width:110px}.tbl .w-cat{width:150px}.tbl .w-pro{width:54px;text-align:center}
+  .tbl .w-img{width:60px}.tbl .w-del{width:44px}
+  .del{background:none;border:none;color:#c00;font-size:1.05rem;cursor:pointer}
+  /* panels */
+  .panel{background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.06);padding:20px;margin-bottom:20px;display:none}
+  .panel.open{display:block}
+  .panel h2{font-size:1.05rem;margin-bottom:14px}
+  .frm{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+  .frm label{font-size:.75rem;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);display:block;margin-bottom:4px}
+  .frm input,.frm select{width:100%;padding:9px 10px;border:1px solid #ddd4c8;border-radius:8px;font-size:.9rem}
+  .frm .full{grid-column:1/-1}
+  .frm .actions{grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end}
+  .hint{font-size:.78rem;color:var(--muted);margin-top:4px;line-height:1.4}
+  .preview{max-width:90px;max-height:90px;border-radius:8px;margin-top:6px;display:none}
+  /* gate */
+  .gate{position:fixed;inset:0;background:var(--ink);z-index:100;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;color:#fff}
+  .gate input{padding:12px 16px;border-radius:10px;border:none;font-size:1rem;width:min(300px,80vw);text-align:center}
+  .gate .logo{font-size:1.5rem;letter-spacing:3px}
+  .gate .logo span{color:var(--red)}
+  .gate p{color:#999;font-size:.85rem}
+  footer{text-align:center;color:var(--muted);font-size:.8rem;padding:26px}
+  @media(max-width:800px){ .tbl{display:block;overflow-x:auto} }
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <div class="logo">KOREA <span>TOWN</span> · ADMIN</div>
+  <input type="password" id="pin" placeholder="Code d'accès" onkeydown="if(event.key==='Enter')unlock()">
+  <button class="btn red" onclick="unlock()">Entrer</button>
+  <p>⚠️ Verrou de confort — ne stockez aucune donnée sensible dans ce site public.</p>
+</div>
+
+<header>
+  <b>KOREA <span>TOWN</span> — Tableau de bord</b>
+  <span class="sp"></span>
+  <button class="btn red"   onclick="togglePanel('addPanel')">＋ Ajouter un produit</button>
+  <button class="btn dark"  onclick="exportFile()">⬇ Exporter products.js</button>
+  <button class="btn green" onclick="publish()" id="pubBtn">🚀 Publier sur GitHub</button>
+  <button class="btn ghost" onclick="togglePanel('setPanel')">⚙ Réglages</button>
+  <button class="btn ghost" onclick="resetDraft()">↺ Réinitialiser</button>
+  <a class="btn ghost" href="index.html" target="_blank">👁 Voir la boutique</a>
+</header>
+
+<main>
+  <div class="banner">
+    <b>Comment ça marche :</b> vos modifications sont enregistrées en <b>brouillon local</b> (ce navigateur uniquement).
+    Pour les mettre en ligne : <b>Exporter products.js</b> puis remplacer le fichier dans votre dépôt GitHub,
+    <i>ou</i> configurez un token dans <b>⚙ Réglages</b> et cliquez <b>🚀 Publier</b> pour committer automatiquement.
+  </div>
+  <div class="status" id="status"></div>
+
+  <!-- Add product -->
+  <section class="panel" id="addPanel">
+    <h2>Nouveau produit</h2>
+    <div class="frm">
+      <div><label>Nom *</label><input id="f_name" placeholder="Ex : Sauce Soja Sucrée"></div>
+      <div><label>Marque</label><input id="f_brand" placeholder="Ex : Kikkoman"></div>
+      <div><label>Format / Taille</label><input id="f_size" placeholder="Ex : 500 ml"></div>
+      <div><label>Prix (TND, vide = sur demande)</label><input id="f_price" type="number" min="0" step="0.1"></div>
+      <div><label>Catégorie</label>
+        <select id="f_cat">
+          <option value="sauces">Sauces &amp; Huiles</option>
+          <option value="riz">Riz &amp; Nouilles</option>
+          <option value="sushi">Univers Sushi</option>
+          <option value="epicerie">Épicerie &amp; Condiments</option>
+        </select>
+      </div>
+      <div><label>Format Pro (vrac)</label><select id="f_pro"><option value="false">Non</option><option value="true">Oui</option></select></div>
+      <div class="full">
+        <label>Photo du produit</label>
+        <input type="file" id="f_img" accept="image/*" onchange="previewImg(this)">
+        <img class="preview" id="f_preview" alt="">
+        <p class="hint">La photo sera incluse à l'export (fichier à placer dans <code>images/</code>) ou envoyée automatiquement lors de la publication GitHub.</p>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" style="color:#666;border-color:#ccc" onclick="togglePanel('addPanel')">Annuler</button>
+        <button class="btn red" onclick="addProduct()">Ajouter au catalogue</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <section class="panel" id="setPanel">
+    <h2>Réglages — Publication GitHub</h2>
+    <div class="frm">
+      <div><label>Propriétaire (username)</label><input id="s_owner" placeholder="ex : oussama"></div>
+      <div><label>Dépôt</label><input id="s_repo" placeholder="ex : korea-town"></div>
+      <div><label>Branche</label><input id="s_branch" placeholder="main"></div>
+      <div><label>Token (fine-grained, droit « Contents »)</label><input id="s_token" type="password" placeholder="github_pat_…"></div>
+      <div class="full hint">
+        Créez le token sur GitHub → Settings → Developer settings → Fine-grained tokens, accès limité à ce dépôt,
+        permission <b>Contents : Read and write</b>. Le token reste dans ce navigateur (localStorage) — ne l'utilisez que sur votre propre machine.
+      </div>
+      <div class="actions"><button class="btn red" onclick="saveSettings()">Enregistrer</button></div>
+    </div>
+  </section>
+
+  <table class="tbl">
+    <thead><tr>
+      <th class="w-img">Photo</th><th>Nom</th><th>Marque</th><th>Format</th>
+      <th class="w-price">Prix (TND)</th><th class="w-cat">Catégorie</th><th class="w-pro">Pro</th><th class="w-del"></th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p class="hint" style="margin-top:10px" id="counter"></p>
+</main>
+
+<footer>Korea Town Admin · les modifications ne sont visibles en ligne qu'après export/publication de <code>products.js</code></footer>
+
+<script src="products.js"></script>
+<script>
+/* ===== CONFIG ===== */
+const ADMIN_PIN = "koreatown";   // Changez ce code d'accès
+/* ================== */
+
+const CATS = {sauces:"Sauces & Huiles", riz:"Riz & Nouilles", sushi:"Univers Sushi", epicerie:"Épicerie & Condiments"};
+const LS_DRAFT = "kt_admin_draft", LS_SET = "kt_admin_settings";
+
+let base = ((window.KT_DATA||{}).products || []).map(p => ({...p}));
+let draft = null;   // {products:[...], images:{filename:dataURL}}
+let pendingImg = null; // {filename, dataURL} for the add form
+
+function load(){
+  const d = localStorage.getItem(LS_DRAFT);
+  draft = d ? JSON.parse(d) : {products: base.map(p=>({...p})), images:{}};
+}
+function saveDraft(){ localStorage.setItem(LS_DRAFT, JSON.stringify(draft)); renderCounter(); }
+function resetDraft(){
+  if(!confirm("Abandonner toutes les modifications locales et recharger le catalogue publié ?")) return;
+  localStorage.removeItem(LS_DRAFT); location.reload();
+}
+
+/* ---- gate ---- */
+function unlock(){
+  if(document.getElementById("pin").value === ADMIN_PIN){
+    sessionStorage.setItem("kt_admin_ok","1");
+    document.getElementById("gate").style.display="none";
+  } else setStatus("err","Code incorrect.");
+}
+if(sessionStorage.getItem("kt_admin_ok")==="1") document.getElementById("gate").style.display="none";
+
+/* ---- UI helpers ---- */
+function setStatus(type,msg){
+  const s = document.getElementById("status");
+  s.className = "status "+type; s.innerHTML = msg;
+  if(type==="ok") setTimeout(()=>{ s.className="status"; }, 6000);
+}
+function togglePanel(id){
+  document.getElementById(id).classList.toggle("open");
+}
+function esc(s){ return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;"); }
+
+/* ---- table ---- */
+function render(){
+  const tb = document.getElementById("rows");
+  tb.innerHTML = draft.products.map((p,i)=>`
+    <tr>
+      <td class="w-img"><img src="${draft.images[p.img.replace('images/','')] || p.img}" alt=""></td>
+      <td><input type="text" value="${esc(p.name)}"  oninput="upd(${i},'name',this.value)"></td>
+      <td><input type="text" value="${esc(p.brand)}" oninput="upd(${i},'brand',this.value)"></td>
+      <td><input type="text" value="${esc(p.size)}"  oninput="upd(${i},'size',this.value)"></td>
+      <td class="w-price"><input type="number" min="0" step="0.1" value="${p.price??''}" placeholder="s/ demande"
+          oninput="upd(${i},'price',this.value===''?null:parseFloat(this.value))"></td>
+      <td class="w-cat"><select onchange="upd(${i},'cat',this.value)">
+        ${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${p.cat===k?'selected':''}>${v}</option>`).join("")}
+      </select></td>
+      <td class="w-pro"><input type="checkbox" ${p.pro?'checked':''} onchange="upd(${i},'pro',this.checked)"></td>
+      <td class="w-del"><button class="del" title="Supprimer" onclick="delRow(${i})">🗑</button></td>
+    </tr>`).join("");
+  renderCounter();
+}
+function renderCounter(){
+  const n = draft.products.length;
+  const priced = draft.products.filter(p=>p.price!=null).length;
+  const dirty = JSON.stringify(draft.products)!==JSON.stringify(base) || Object.keys(draft.images).length;
+  document.getElementById("counter").textContent =
+    `${n} produits · ${priced} avec prix · ${n-priced} « sur demande »` + (dirty ? " · ✏️ brouillon non publié" : " · ✓ synchronisé");
+}
+function upd(i,k,v){ draft.products[i][k]=v; saveDraft(); if(k==='price') renderCounter(); }
+function delRow(i){
+  if(!confirm(`Supprimer « ${draft.products[i].name} » ?`)) return;
+  draft.products.splice(i,1); saveDraft(); render();
+}
+
+/* ---- add product ---- */
+function slugify(s){
+  return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")
+          .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40) || "produit";
+}
+function previewImg(inp){
+  pendingImg = null;
+  const f = inp.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = e => {
+    pendingImg = {dataURL: e.target.result, ext: (f.name.match(/\.(\w+)$/)||[,"jpg"])[1].toLowerCase()};
+    const pv = document.getElementById("f_preview");
+    pv.src = e.target.result; pv.style.display="block";
+  };
+  rd.readAsDataURL(f);
+}
+function addProduct(){
+  const name = document.getElementById("f_name").value.trim();
+  if(!name) return setStatus("err","Le nom du produit est obligatoire.");
+  let id = slugify(name), n=2;
+  while(draft.products.some(p=>p.id===id)) id = slugify(name)+"-"+(n++);
+  const priceRaw = document.getElementById("f_price").value;
+  let img = "images/placeholder.jpg";
+  if(pendingImg){
+    const fname = id + "." + pendingImg.ext;
+    img = "images/" + fname;
+    draft.images[fname] = pendingImg.dataURL;
+  }
+  draft.products.push({
+    id, name,
+    brand: document.getElementById("f_brand").value.trim() || "—",
+    size:  document.getElementById("f_size").value.trim() || "",
+    cat:   document.getElementById("f_cat").value,
+    pro:   document.getElementById("f_pro").value === "true",
+    price: priceRaw === "" ? null : parseFloat(priceRaw),
+    img
+  });
+  saveDraft(); render(); togglePanel('addPanel');
+  ["f_name","f_brand","f_size","f_price"].forEach(i=>document.getElementById(i).value="");
+  document.getElementById("f_preview").style.display="none"; pendingImg=null;
+  setStatus("ok",`« ${name} » ajouté au brouillon. Pensez à exporter ou publier.`);
+}
+
+/* ---- export ---- */
+function fileContent(){
+  const data = {updated: new Date().toISOString().slice(0,10), products: draft.products};
+  return "/* Catalogue Korea Town — généré via admin.html\n   price : montant en TND (nombre) ou null = \"Prix sur demande\" */\nwindow.KT_DATA = " +
+         JSON.stringify(data, null, 2) + ";\n";
+}
+function download(name, blob){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  URL.revokeObjectURL(a.href);
+}
+function exportFile(){
+  download("products.js", new Blob([fileContent()], {type:"text/javascript"}));
+  const imgs = Object.entries(draft.images);
+  imgs.forEach(([fname, dataURL])=>{
+    const bin = atob(dataURL.split(",")[1]);
+    const arr = Uint8Array.from(bin, c=>c.charCodeAt(0));
+    download(fname, new Blob([arr]));
+  });
+  setStatus("ok", "products.js téléchargé" + (imgs.length? ` + ${imgs.length} image(s) — placez-les dans <code>images/</code>` : "") +
+    ". Remplacez le(s) fichier(s) dans votre dépôt GitHub pour mettre en ligne.");
+}
+
+/* ---- publish to GitHub ---- */
+function settings(){ return JSON.parse(localStorage.getItem(LS_SET) || "{}"); }
+function saveSettings(){
+  localStorage.setItem(LS_SET, JSON.stringify({
+    owner: document.getElementById("s_owner").value.trim(),
+    repo: document.getElementById("s_repo").value.trim(),
+    branch: document.getElementById("s_branch").value.trim() || "main",
+    token: document.getElementById("s_token").value.trim(),
+  }));
+  togglePanel('setPanel'); setStatus("ok","Réglages enregistrés (dans ce navigateur).");
+}
+function b64utf8(str){ return btoa(unescape(encodeURIComponent(str))); }
+
+async function ghPut(cfg, path, contentB64, message){
+  const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${path}`;
+  const headers = {Authorization:"Bearer "+cfg.token, Accept:"application/vnd.github+json"};
+  let sha;
+  const get = await fetch(url+`?ref=${cfg.branch}`, {headers});
+  if(get.ok) sha = (await get.json()).sha;
+  const res = await fetch(url, {method:"PUT", headers, body: JSON.stringify(
+    {message, content: contentB64, branch: cfg.branch, ...(sha?{sha}:{})}
+  )});
+  if(!res.ok) throw new Error(`${path} : ${res.status} ${(await res.json()).message||""}`);
+}
+
+async function publish(){
+  const cfg = settings();
+  if(!cfg.owner || !cfg.repo || !cfg.token){
+    togglePanel('setPanel');
+    return setStatus("err","Configurez d'abord le dépôt et le token dans ⚙ Réglages.");
+  }
+  const btn = document.getElementById("pubBtn");
+  btn.disabled = true;
+  try{
+    setStatus("info","Publication en cours…");
+    for(const [fname, dataURL] of Object.entries(draft.images)){
+      await ghPut(cfg, "images/"+fname, dataURL.split(",")[1], "admin: ajout image "+fname);
+    }
+    await ghPut(cfg, "products.js", b64utf8(fileContent()), "admin: mise à jour du catalogue");
+    draft.images = {}; saveDraft();
+    base = draft.products.map(p=>({...p})); renderCounter();
+    setStatus("ok","✅ Publié ! Le site sera à jour d'ici ~1 minute (cache GitHub Pages).");
+  }catch(e){
+    setStatus("err","Échec de la publication — "+esc(e.message));
+  }finally{ btn.disabled = false; }
+}
+
+/* ---- init ---- */
+load(); render();
+const s = settings();
+if(s.owner) document.getElementById("s_owner").value = s.owner;
+if(s.repo)  document.getElementById("s_repo").value  = s.repo;
+document.getElementById("s_branch").value = s.branch || "main";
+if(s.token) document.getElementById("s_token").value = s.token;
+</script>
+</body>
+</html>
