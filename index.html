@@ -55,6 +55,10 @@
   .add{background:var(--red);color:#fff;border:none;padding:9px 14px;border-radius:9px;cursor:pointer;font-size:.85rem;font-weight:600;transition:.15s}
   .add:hover{background:var(--red-dark)}
   .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px 0}
+  /* Skeleton */
+  .card.skeleton .img{background:#eee}
+  .card.skeleton h3,.card.skeleton .cat,.card.skeleton .size{background:#eee;border-radius:4px;color:transparent}
+  .card.skeleton .row{visibility:hidden}
   /* Sections */
   .band{background:var(--ink);color:#fff;padding:48px 20px;text-align:center}
   .band h2{font-size:1.5rem;margin-bottom:10px}
@@ -95,6 +99,18 @@
     .nav{flex-wrap:wrap}
     .nav .search{order:3;flex-basis:100%}
   }
+  @media (prefers-reduced-motion: no-preference){
+    @keyframes cardIn{ from{opacity:0; transform:translateY(14px)} to{opacity:1; transform:none} }
+    .card.card-reveal{ opacity:0; animation: cardIn .4s ease both; }
+    @keyframes flashUpdate{
+      0%{ box-shadow:0 0 0 0 rgba(200,16,46,.55); }
+      50%{ box-shadow:0 0 0 8px rgba(200,16,46,0); background:#fff7f2; }
+      100%{ box-shadow:0 2px 10px rgba(0,0,0,.06); background:var(--card); }
+    }
+    .card.flash-update{ animation: flashUpdate 1.1s ease-out; }
+    @keyframes shimmer{ 0%{background-position:-400px 0} 100%{background-position:400px 0} }
+    .card.skeleton .img{ background:linear-gradient(90deg,#eee 25%,#f5f5f5 37%,#eee 63%); background-size:400px 100%; animation:shimmer 1.2s infinite linear; }
+  }
 </style>
 </head>
 <body>
@@ -133,7 +149,8 @@
   <b>KOREA TOWN — Épicerie Asiatique</b><br>
   Commandes &amp; devis : <span class="wa" id="waNum">WhatsApp</span><br>
   Détail &amp; gros · Livraison en Tunisie<br>
-  © <span id="yr"></span> Korea Town. Tous droits réservés.
+  © <span id="yr"></span> Korea Town. Tous droits réservés.<br>
+  <a href="admin.html" style="color:#555;font-size:.78rem">Accès gestion</a>
 </footer>
 
 <!-- Cart -->
@@ -153,7 +170,8 @@
 
 <div class="toast" id="toast">Produit ajouté au panier ✓</div>
 
-<script src="products.js"></script>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 /* ========= CONFIGURATION =========
    Remplacez le numéro ci-dessous par votre numéro WhatsApp
@@ -168,8 +186,9 @@ const CATS = {
   "epicerie":"Épicerie & Condiments",
 };
 
-/* Catalogue chargé depuis products.js (modifiable via admin.html) */
-const PRODUCTS = ((window.KT_DATA || {}).products) || [];
+const sb = window.supabase.createClient(window.KT_SUPABASE_URL, window.KT_SUPABASE_ANON_KEY);
+let PRODUCTS = [];
+let firstPaintDone = false;
 const fmtTND = new Intl.NumberFormat('fr-TN', {style:'currency', currency:'TND'});
 const priceTxt = p => (p.price == null ? "Prix sur demande" : fmtTND.format(p.price));
 
@@ -186,14 +205,16 @@ function renderFilters(){
 }
 function setFilter(k){ filter=k; renderFilters(); render(); }
 
-function render(){
+function passesFilter(p){
   const q = document.getElementById("q").value.trim().toLowerCase();
-  const list = PRODUCTS.filter(p =>
-    (filter==="all" || (filter==="pro" ? p.pro : p.cat===filter)) &&
-    (!q || (p.name+" "+p.brand+" "+CATS[p.cat]).toLowerCase().includes(q))
-  );
-  document.getElementById("grid").innerHTML = list.length ? list.map(p => `
-    <article class="card">
+  return (filter==="all" || (filter==="pro" ? p.pro : p.cat===filter)) &&
+         (!q || (p.name+" "+p.brand+" "+CATS[p.cat]).toLowerCase().includes(q));
+}
+
+function cardHtml(p, opts={}){
+  const style = opts.reveal ? ` style="animation-delay:${(opts.index||0)*35}ms"` : "";
+  return `
+    <article class="card${opts.reveal ? ' card-reveal' : ''}" data-id="${p.id}"${style}>
       <div class="img">
         ${p.pro ? '<span class="tag-pro">FORMAT PRO</span>' : ''}
         <img src="${p.img}" alt="${p.name} ${p.brand}" loading="lazy">
@@ -207,7 +228,29 @@ function render(){
           <button class="add" onclick="add('${p.id}')">Ajouter +</button>
         </div>
       </div>
-    </article>`).join("") : '<p class="empty">Aucun produit trouvé.</p>';
+    </article>`;
+}
+
+function renderSkeleton(n){
+  document.getElementById("grid").innerHTML = Array.from({length:n}).map(()=>`
+    <article class="card skeleton">
+      <div class="img"></div>
+      <div class="body">
+        <span class="cat">&nbsp;</span>
+        <h3>&nbsp;</h3>
+        <span class="size">&nbsp;</span>
+        <div class="row"><span class="price">&nbsp;</span><button class="add">&nbsp;</button></div>
+      </div>
+    </article>`).join("");
+}
+
+function render(){
+  const list = PRODUCTS.filter(passesFilter);
+  const reveal = !firstPaintDone;
+  document.getElementById("grid").innerHTML = list.length
+    ? list.map((p,i) => cardHtml(p, {reveal, index:i})).join("")
+    : '<p class="empty">Aucun produit trouvé.</p>';
+  firstPaintDone = true;
   renderCart();
 }
 
@@ -268,8 +311,57 @@ function checkout(){
   window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, "_blank");
 }
 
+/* ---- realtime: patch individual cards instead of a full re-render ---- */
+function upsertLocal(row, opts={}){
+  const idx = PRODUCTS.findIndex(p=>p.id===row.id);
+  if(idx===-1) PRODUCTS.push(row); else PRODUCTS[idx]=row;
+  const existingEl = document.querySelector(`.card[data-id="${row.id}"]`);
+  const shouldShow = passesFilter(row);
+  if(existingEl && shouldShow){
+    const temp = document.createElement("div");
+    temp.innerHTML = cardHtml(row);
+    const newEl = temp.firstElementChild;
+    existingEl.replaceWith(newEl);
+    if(opts.flash){
+      newEl.classList.add("flash-update");
+      newEl.addEventListener("animationend", ()=>newEl.classList.remove("flash-update"), {once:true});
+    }
+  } else {
+    render(); // grid membership changed (now matches / no longer matches / wasn't rendered yet)
+  }
+  renderCart();
+}
+function removeLocal(id){
+  PRODUCTS = PRODUCTS.filter(p=>p.id!==id);
+  const el = document.querySelector(`.card[data-id="${id}"]`);
+  if(el) el.remove(); else render();
+  renderCart();
+}
+function subscribeRealtime(){
+  sb.channel("products-changes")
+    .on("postgres_changes", { event: "*", schema: "public", table: "products" }, payload => {
+      if(payload.eventType === "INSERT") upsertLocal(payload.new, {flash:true});
+      if(payload.eventType === "UPDATE") upsertLocal(payload.new, {flash:true});
+      if(payload.eventType === "DELETE") removeLocal(payload.old.id);
+    })
+    .subscribe();
+}
+
+async function boot(){
+  renderSkeleton(8);
+  const { data, error } = await sb.from("products").select("*").order("name");
+  if(error){
+    document.getElementById("grid").innerHTML = '<p class="empty">Impossible de charger le catalogue pour le moment. Merci de réessayer plus tard.</p>';
+    return;
+  }
+  PRODUCTS = data || [];
+  renderFilters();
+  render();
+  subscribeRealtime();
+}
+
 document.getElementById("yr").textContent = new Date().getFullYear();
-renderFilters(); render();
+boot();
 </script>
 </body>
 </html>

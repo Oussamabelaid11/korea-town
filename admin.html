@@ -13,6 +13,7 @@
   header b{letter-spacing:2px}
   header b span{color:var(--red)}
   header .sp{flex:1}
+  header .whoami{color:#ccc;font-size:.82rem}
   .btn{border:none;border-radius:9px;padding:9px 16px;cursor:pointer;font-size:.88rem;font-weight:600;transition:.15s}
   .btn.red{background:var(--red);color:#fff}
   .btn.dark{background:#333;color:#fff;border:1px solid #555}
@@ -20,7 +21,7 @@
   .btn.ghost{background:transparent;color:#ccc;border:1px solid #555}
   .btn:hover{filter:brightness(1.15)}
   .btn:disabled{opacity:.5;cursor:not-allowed}
-  main{max-width:1250px;margin:22px auto;padding:0 18px}
+  main{max-width:1300px;margin:22px auto;padding:0 18px}
   .banner{background:#fff8e6;border:1px solid #eadfa8;color:#7a6414;border-radius:10px;padding:12px 16px;font-size:.88rem;margin-bottom:16px;line-height:1.5}
   .status{font-size:.85rem;padding:10px 14px;border-radius:9px;margin-bottom:14px;display:none}
   .status.err{display:block;background:#fdecec;color:#a11;border:1px solid #f3c0c0}
@@ -36,8 +37,11 @@
     width:100%;padding:7px 9px;border:1px solid #ddd4c8;border-radius:7px;font-size:.85rem;background:#fff}
   .tbl input:focus,.tbl select:focus{outline:2px solid var(--red);border-color:transparent}
   .tbl .w-price{width:110px}.tbl .w-cat{width:150px}.tbl .w-pro{width:54px;text-align:center}
-  .tbl .w-img{width:60px}.tbl .w-del{width:44px}
+  .tbl .w-img{width:60px}.tbl .w-del{width:44px}.tbl .w-state{width:150px}
   .del{background:none;border:none;color:#c00;font-size:1.05rem;cursor:pointer}
+  .state-cell{font-size:.75rem;color:var(--muted);white-space:nowrap}
+  .state-cell.state-saving{color:var(--gold)}
+  .state-cell.state-error{color:#c00;font-weight:600;cursor:help}
   /* panels */
   .panel{background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.06);padding:20px;margin-bottom:20px;display:none}
   .panel.open{display:block}
@@ -50,40 +54,51 @@
   .hint{font-size:.78rem;color:var(--muted);margin-top:4px;line-height:1.4}
   .preview{max-width:90px;max-height:90px;border-radius:8px;margin-top:6px;display:none}
   /* gate */
-  .gate{position:fixed;inset:0;background:var(--ink);z-index:100;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;color:#fff}
+  .gate{position:fixed;inset:0;background:var(--ink);z-index:100;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff}
   .gate input{padding:12px 16px;border-radius:10px;border:none;font-size:1rem;width:min(300px,80vw);text-align:center}
   .gate .logo{font-size:1.5rem;letter-spacing:3px}
   .gate .logo span{color:var(--red)}
-  .gate p{color:#999;font-size:.85rem}
+  .gate p{color:#999;font-size:.85rem;max-width:320px;text-align:center}
   footer{text-align:center;color:var(--muted);font-size:.8rem;padding:26px}
   @media(max-width:800px){ .tbl{display:block;overflow-x:auto} }
+  @media (prefers-reduced-motion: no-preference){
+    @keyframes rowEnter{ from{opacity:0; transform:translateY(-6px)} to{opacity:1; transform:none} }
+    tr.row-enter{ animation: rowEnter .35s ease; }
+    tr.row-leaving{ transition: opacity .25s ease, transform .25s ease; opacity:0; transform:scale(.98); }
+    @keyframes statePulse{ 0%{ color:#1a8f4a; } 100%{ color:var(--muted); } }
+    .state-cell.state-saved{ animation: statePulse 1.3s ease; }
+    .panel{ transition: none; }
+  }
+  @media not (prefers-reduced-motion: no-preference){
+    tr.row-leaving{ display:none; }
+  }
 </style>
 </head>
 <body>
 
 <div class="gate" id="gate">
   <div class="logo">KOREA <span>TOWN</span> · ADMIN</div>
-  <input type="password" id="pin" placeholder="Code d'accès" onkeydown="if(event.key==='Enter')unlock()">
-  <button class="btn red" onclick="unlock()">Entrer</button>
-  <p>⚠️ Verrou de confort — ne stockez aucune donnée sensible dans ce site public.</p>
+  <input type="email" id="email" placeholder="Adresse e-mail" autocomplete="username">
+  <input type="password" id="password" placeholder="Mot de passe" autocomplete="current-password" onkeydown="if(event.key==='Enter')signIn()">
+  <button class="btn red" id="loginBtn" onclick="signIn()">Se connecter</button>
+  <p>Accès réservé au personnel invité. Contactez l'administrateur pour obtenir un compte.</p>
 </div>
 
 <header>
   <b>KOREA <span>TOWN</span> — Tableau de bord</b>
   <span class="sp"></span>
-  <button class="btn red"   onclick="togglePanel('addPanel')">＋ Ajouter un produit</button>
-  <button class="btn dark"  onclick="exportFile()">⬇ Exporter products.js</button>
-  <button class="btn green" onclick="publish()" id="pubBtn">🚀 Publier sur GitHub</button>
-  <button class="btn ghost" onclick="togglePanel('setPanel')">⚙ Réglages</button>
-  <button class="btn ghost" onclick="resetDraft()">↺ Réinitialiser</button>
+  <button class="btn red"  onclick="togglePanel('addPanel')">＋ Ajouter un produit</button>
+  <button class="btn dark" onclick="importLegacyCatalogue()">⬆ Importer le catalogue existant</button>
   <a class="btn ghost" href="index.html" target="_blank">👁 Voir la boutique</a>
+  <button class="btn ghost" onclick="togglePanel('pwPanel')">🔑 Mot de passe</button>
+  <span class="whoami" id="whoami"></span>
+  <button class="btn ghost" onclick="signOut()">Déconnexion</button>
 </header>
 
 <main>
   <div class="banner">
-    <b>Comment ça marche :</b> vos modifications sont enregistrées en <b>brouillon local</b> (ce navigateur uniquement).
-    Pour les mettre en ligne : <b>Exporter products.js</b> puis remplacer le fichier dans votre dépôt GitHub,
-    <i>ou</i> configurez un token dans <b>⚙ Réglages</b> et cliquez <b>🚀 Publier</b> pour committer automatiquement.
+    <b>Comment ça marche :</b> vos modifications sont enregistrées automatiquement et en direct dans la base de données —
+    la boutique se met à jour en quelques secondes, sans étape de publication manuelle.
   </div>
   <div class="status" id="status"></div>
 
@@ -108,7 +123,7 @@
         <label>Photo du produit</label>
         <input type="file" id="f_img" accept="image/*" onchange="previewImg(this)">
         <img class="preview" id="f_preview" alt="">
-        <p class="hint">La photo sera incluse à l'export (fichier à placer dans <code>images/</code>) ou envoyée automatiquement lors de la publication GitHub.</p>
+        <p class="hint">La photo est envoyée automatiquement vers le stockage lors de l'ajout du produit.</p>
       </div>
       <div class="actions">
         <button class="btn ghost" style="color:#666;border-color:#ccc" onclick="togglePanel('addPanel')">Annuler</button>
@@ -117,65 +132,45 @@
     </div>
   </section>
 
-  <!-- Settings -->
-  <section class="panel" id="setPanel">
-    <h2>Réglages — Publication GitHub</h2>
+  <!-- Set / change password -->
+  <section class="panel" id="pwPanel">
+    <h2>Définir / changer mon mot de passe</h2>
     <div class="frm">
-      <div><label>Propriétaire (username)</label><input id="s_owner" placeholder="ex : oussama"></div>
-      <div><label>Dépôt</label><input id="s_repo" placeholder="ex : korea-town"></div>
-      <div><label>Branche</label><input id="s_branch" placeholder="main"></div>
-      <div><label>Token (fine-grained, droit « Contents »)</label><input id="s_token" type="password" placeholder="github_pat_…"></div>
-      <div class="full hint">
-        Créez le token sur GitHub → Settings → Developer settings → Fine-grained tokens, accès limité à ce dépôt,
-        permission <b>Contents : Read and write</b>. Le token reste dans ce navigateur (localStorage) — ne l'utilisez que sur votre propre machine.
+      <div><label>Nouveau mot de passe</label><input id="pw_new" type="password" placeholder="Au moins 6 caractères"></div>
+      <div><label>Confirmer</label><input id="pw_confirm" type="password"></div>
+      <div class="actions">
+        <button class="btn ghost" style="color:#666;border-color:#ccc" onclick="togglePanel('pwPanel')">Annuler</button>
+        <button class="btn red" onclick="setPassword()">Enregistrer</button>
       </div>
-      <div class="actions"><button class="btn red" onclick="saveSettings()">Enregistrer</button></div>
     </div>
   </section>
 
   <table class="tbl">
     <thead><tr>
       <th class="w-img">Photo</th><th>Nom</th><th>Marque</th><th>Format</th>
-      <th class="w-price">Prix (TND)</th><th class="w-cat">Catégorie</th><th class="w-pro">Pro</th><th class="w-del"></th>
+      <th class="w-price">Prix (TND)</th><th class="w-cat">Catégorie</th><th class="w-pro">Pro</th>
+      <th class="w-state">Dernière modif.</th><th class="w-del"></th>
     </tr></thead>
     <tbody id="rows"></tbody>
   </table>
   <p class="hint" style="margin-top:10px" id="counter"></p>
 </main>
 
-<footer>Korea Town Admin · les modifications ne sont visibles en ligne qu'après export/publication de <code>products.js</code></footer>
+<footer>Korea Town Admin · les modifications sont enregistrées automatiquement dans la base de données.</footer>
 
+<!-- Temporary: legacy data source for the one-time import button, removed once migration is verified. -->
 <script src="products.js"></script>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
-/* ===== CONFIG ===== */
-const ADMIN_PIN = "koreatown";   // Changez ce code d'accès
-/* ================== */
-
 const CATS = {sauces:"Sauces & Huiles", riz:"Riz & Nouilles", sushi:"Univers Sushi", epicerie:"Épicerie & Condiments"};
-const LS_DRAFT = "kt_admin_draft", LS_SET = "kt_admin_settings";
 
-let base = ((window.KT_DATA||{}).products || []).map(p => ({...p}));
-let draft = null;   // {products:[...], images:{filename:dataURL}}
-let pendingImg = null; // {filename, dataURL} for the add form
-
-function load(){
-  const d = localStorage.getItem(LS_DRAFT);
-  draft = d ? JSON.parse(d) : {products: base.map(p=>({...p})), images:{}};
-}
-function saveDraft(){ localStorage.setItem(LS_DRAFT, JSON.stringify(draft)); renderCounter(); }
-function resetDraft(){
-  if(!confirm("Abandonner toutes les modifications locales et recharger le catalogue publié ?")) return;
-  localStorage.removeItem(LS_DRAFT); location.reload();
-}
-
-/* ---- gate ---- */
-function unlock(){
-  if(document.getElementById("pin").value === ADMIN_PIN){
-    sessionStorage.setItem("kt_admin_ok","1");
-    document.getElementById("gate").style.display="none";
-  } else setStatus("err","Code incorrect.");
-}
-if(sessionStorage.getItem("kt_admin_ok")==="1") document.getElementById("gate").style.display="none";
+const sb = window.supabase.createClient(window.KT_SUPABASE_URL, window.KT_SUPABASE_ANON_KEY);
+let session = null;
+let staffMap = {};
+let PRODUCTS = [];
+let pendingImg = null; // {file} for the add form
+const pendingSaves = new Map();
 
 /* ---- UI helpers ---- */
 function setStatus(type,msg){
@@ -183,41 +178,150 @@ function setStatus(type,msg){
   s.className = "status "+type; s.innerHTML = msg;
   if(type==="ok") setTimeout(()=>{ s.className="status"; }, 6000);
 }
-function togglePanel(id){
-  document.getElementById(id).classList.toggle("open");
-}
+function togglePanel(id){ document.getElementById(id).classList.toggle("open"); }
 function esc(s){ return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;"); }
 
+/* ---- auth ---- */
+async function signIn(){
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const btn = document.getElementById("loginBtn");
+  btn.disabled = true;
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  btn.disabled = false;
+  if(error) setStatus("err","Connexion refusée — "+error.message);
+}
+async function signOut(){
+  try{ await sb.auth.signOut(); }
+  catch(e){ /* even if the network call fails, still force the local UI back to signed-out below */ }
+  session = null;
+  PRODUCTS = [];
+  document.getElementById("rows").innerHTML = "";
+  document.getElementById("gate").style.display = "flex";
+  document.getElementById("whoami").textContent = "";
+}
+
+async function setPassword(){
+  const p1 = document.getElementById("pw_new").value;
+  const p2 = document.getElementById("pw_confirm").value;
+  if(p1.length < 6) return setStatus("err","Le mot de passe doit contenir au moins 6 caractères.");
+  if(p1 !== p2) return setStatus("err","Les mots de passe ne correspondent pas.");
+  const { error } = await sb.auth.updateUser({ password: p1 });
+  if(error) return setStatus("err","Échec — "+esc(error.message));
+  document.getElementById("pw_new").value = ""; document.getElementById("pw_confirm").value = "";
+  togglePanel("pwPanel");
+  setStatus("ok","Mot de passe mis à jour — utilisez-le pour vos prochaines connexions.");
+}
+
+sb.auth.onAuthStateChange(async (event, sess) => {
+  session = sess;
+  document.getElementById("gate").style.display = session ? "none" : "flex";
+  document.getElementById("whoami").textContent = session ? session.user.email : "";
+  if(session){
+    await loadStaff();
+    await loadProducts();
+  }
+});
+
+async function loadStaff(){
+  const { data, error } = await sb.from("staff_profiles").select("*");
+  if(!error && data) staffMap = Object.fromEntries(data.map(s=>[s.id, s.display_name]));
+}
+
+/* ---- time / attribution ---- */
+function relTime(iso){
+  const s = Math.max(1, Math.floor((Date.now()-new Date(iso).getTime())/1000));
+  if(s<60) return "à l'instant";
+  if(s<3600) return Math.floor(s/60)+" min";
+  if(s<86400) return Math.floor(s/3600)+" h";
+  return Math.floor(s/86400)+" j";
+}
+function editedByText(p){
+  if(!p.updated_at) return "—";
+  const who = session && p.updated_by === session.user.id ? "vous" : (staffMap[p.updated_by] || "Staff");
+  return `${esc(who)} · ${relTime(p.updated_at)}`;
+}
+
 /* ---- table ---- */
+async function loadProducts(){
+  const { data, error } = await sb.from("products").select("*").order("name");
+  if(error) return setStatus("err", error.message);
+  PRODUCTS = data;
+  render();
+}
+
 function render(){
   const tb = document.getElementById("rows");
-  tb.innerHTML = draft.products.map((p,i)=>`
-    <tr>
-      <td class="w-img"><img src="${draft.images[p.img.replace('images/','')] || p.img}" alt=""></td>
-      <td><input type="text" value="${esc(p.name)}"  oninput="upd(${i},'name',this.value)"></td>
-      <td><input type="text" value="${esc(p.brand)}" oninput="upd(${i},'brand',this.value)"></td>
-      <td><input type="text" value="${esc(p.size)}"  oninput="upd(${i},'size',this.value)"></td>
+  tb.innerHTML = PRODUCTS.map(p=>`
+    <tr data-id="${p.id}">
+      <td class="w-img"><img src="${p.img}" alt=""></td>
+      <td><input type="text" value="${esc(p.name)}"  oninput="upd('${p.id}','name',this.value)"></td>
+      <td><input type="text" value="${esc(p.brand)}" oninput="upd('${p.id}','brand',this.value)"></td>
+      <td><input type="text" value="${esc(p.size)}"  oninput="upd('${p.id}','size',this.value)"></td>
       <td class="w-price"><input type="number" min="0" step="0.1" value="${p.price??''}" placeholder="s/ demande"
-          oninput="upd(${i},'price',this.value===''?null:parseFloat(this.value))"></td>
-      <td class="w-cat"><select onchange="upd(${i},'cat',this.value)">
+          oninput="upd('${p.id}','price',this.value===''?null:parseFloat(this.value))"></td>
+      <td class="w-cat"><select onchange="updNow('${p.id}','cat',this.value)">
         ${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${p.cat===k?'selected':''}>${v}</option>`).join("")}
       </select></td>
-      <td class="w-pro"><input type="checkbox" ${p.pro?'checked':''} onchange="upd(${i},'pro',this.checked)"></td>
-      <td class="w-del"><button class="del" title="Supprimer" onclick="delRow(${i})">🗑</button></td>
+      <td class="w-pro"><input type="checkbox" ${p.pro?'checked':''} onchange="updNow('${p.id}','pro',this.checked)"></td>
+      <td class="w-state"><span class="state-cell" data-row="${p.id}">${editedByText(p)}</span></td>
+      <td class="w-del"><button class="del" title="Supprimer" onclick="delRow('${p.id}')">🗑</button></td>
     </tr>`).join("");
   renderCounter();
 }
 function renderCounter(){
-  const n = draft.products.length;
-  const priced = draft.products.filter(p=>p.price!=null).length;
-  const dirty = JSON.stringify(draft.products)!==JSON.stringify(base) || Object.keys(draft.images).length;
-  document.getElementById("counter").textContent =
-    `${n} produits · ${priced} avec prix · ${n-priced} « sur demande »` + (dirty ? " · ✏️ brouillon non publié" : " · ✓ synchronisé");
+  const n = PRODUCTS.length;
+  const priced = PRODUCTS.filter(p=>p.price!=null).length;
+  document.getElementById("counter").textContent = `${n} produits · ${priced} avec prix · ${n-priced} « sur demande »`;
 }
-function upd(i,k,v){ draft.products[i][k]=v; saveDraft(); if(k==='price') renderCounter(); }
-function delRow(i){
-  if(!confirm(`Supprimer « ${draft.products[i].name} » ?`)) return;
-  draft.products.splice(i,1); saveDraft(); render();
+
+function markRowState(id, state, message){
+  const el = document.querySelector(`.state-cell[data-row="${id}"]`);
+  if(!el) return;
+  el.classList.remove("state-saving","state-saved","state-error");
+  if(state==="saving"){ el.classList.add("state-saving"); el.textContent = "⏳ Enregistrement…"; }
+  if(state==="saved"){ el.classList.add("state-saved"); el.textContent = "✓ Enregistré"; setTimeout(()=>refreshStateCell(id), 1400); }
+  if(state==="error"){ el.classList.add("state-error"); el.title = message||""; el.textContent = "⚠ Échec — réessayez"; }
+}
+function refreshStateCell(id){
+  const p = PRODUCTS.find(x=>x.id===id);
+  const el = document.querySelector(`.state-cell[data-row="${id}"]`);
+  if(!p || !el) return;
+  el.classList.remove("state-saving","state-saved","state-error");
+  el.textContent = editedByText(p);
+}
+
+/* ---- editing ---- */
+function upd(id, field, value){
+  const row = PRODUCTS.find(p=>p.id===id); if(!row) return;
+  row[field] = value;
+  if(field==="price") renderCounter();
+  const key = id+field;
+  clearTimeout(pendingSaves.get(key));
+  pendingSaves.set(key, setTimeout(()=>commitField(id, field, value), 500));
+}
+function updNow(id, field, value){
+  const row = PRODUCTS.find(p=>p.id===id); if(row) row[field]=value;
+  commitField(id, field, value);
+}
+async function commitField(id, field, value){
+  markRowState(id, "saving");
+  const { data, error } = await sb.from("products").update({ [field]: value }).eq("id", id).select().single();
+  if(error) return markRowState(id, "error", error.message);
+  const row = PRODUCTS.find(p=>p.id===id);
+  if(row){ row.updated_at = data.updated_at; row.updated_by = data.updated_by; }
+  markRowState(id, "saved");
+}
+
+async function delRow(id){
+  const p = PRODUCTS.find(x=>x.id===id); if(!p) return;
+  if(!confirm(`Supprimer « ${p.name} » ?`)) return;
+  const tr = document.querySelector(`tr[data-id="${id}"]`);
+  if(tr){ tr.classList.add("row-leaving"); await new Promise(r=>setTimeout(r, 260)); }
+  const { error } = await sb.from("products").delete().eq("id", id);
+  if(error){ setStatus("err","Échec de la suppression — "+esc(error.message)); render(); return; }
+  PRODUCTS = PRODUCTS.filter(x=>x.id!==id);
+  render();
 }
 
 /* ---- add product ---- */
@@ -230,116 +334,73 @@ function previewImg(inp){
   const f = inp.files[0]; if(!f) return;
   const rd = new FileReader();
   rd.onload = e => {
-    pendingImg = {dataURL: e.target.result, ext: (f.name.match(/\.(\w+)$/)||[,"jpg"])[1].toLowerCase()};
+    pendingImg = { file: f };
     const pv = document.getElementById("f_preview");
     pv.src = e.target.result; pv.style.display="block";
   };
   rd.readAsDataURL(f);
 }
-function addProduct(){
+async function uploadProductImage(file, productId){
+  const ext = (file.name.match(/\.(\w+)$/)||[,"jpg"])[1].toLowerCase();
+  const path = `${productId}-${Date.now()}.${ext}`;
+  const { error } = await sb.storage.from("product-images").upload(path, file, { upsert:false });
+  if(error) throw error;
+  const { data } = sb.storage.from("product-images").getPublicUrl(path);
+  return data.publicUrl;
+}
+async function addProduct(){
   const name = document.getElementById("f_name").value.trim();
   if(!name) return setStatus("err","Le nom du produit est obligatoire.");
   let id = slugify(name), n=2;
-  while(draft.products.some(p=>p.id===id)) id = slugify(name)+"-"+(n++);
+  while(PRODUCTS.some(p=>p.id===id)) id = slugify(name)+"-"+(n++);
   const priceRaw = document.getElementById("f_price").value;
-  let img = "images/placeholder.jpg";
-  if(pendingImg){
-    const fname = id + "." + pendingImg.ext;
-    img = "images/" + fname;
-    draft.images[fname] = pendingImg.dataURL;
-  }
-  draft.products.push({
-    id, name,
-    brand: document.getElementById("f_brand").value.trim() || "—",
-    size:  document.getElementById("f_size").value.trim() || "",
-    cat:   document.getElementById("f_cat").value,
-    pro:   document.getElementById("f_pro").value === "true",
-    price: priceRaw === "" ? null : parseFloat(priceRaw),
-    img
-  });
-  saveDraft(); render(); togglePanel('addPanel');
-  ["f_name","f_brand","f_size","f_price"].forEach(i=>document.getElementById(i).value="");
-  document.getElementById("f_preview").style.display="none"; pendingImg=null;
-  setStatus("ok",`« ${name} » ajouté au brouillon. Pensez à exporter ou publier.`);
-}
-
-/* ---- export ---- */
-function fileContent(){
-  const data = {updated: new Date().toISOString().slice(0,10), products: draft.products};
-  return "/* Catalogue Korea Town — généré via admin.html\n   price : montant en TND (nombre) ou null = \"Prix sur demande\" */\nwindow.KT_DATA = " +
-         JSON.stringify(data, null, 2) + ";\n";
-}
-function download(name, blob){
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = name; a.click();
-  URL.revokeObjectURL(a.href);
-}
-function exportFile(){
-  download("products.js", new Blob([fileContent()], {type:"text/javascript"}));
-  const imgs = Object.entries(draft.images);
-  imgs.forEach(([fname, dataURL])=>{
-    const bin = atob(dataURL.split(",")[1]);
-    const arr = Uint8Array.from(bin, c=>c.charCodeAt(0));
-    download(fname, new Blob([arr]));
-  });
-  setStatus("ok", "products.js téléchargé" + (imgs.length? ` + ${imgs.length} image(s) — placez-les dans <code>images/</code>` : "") +
-    ". Remplacez le(s) fichier(s) dans votre dépôt GitHub pour mettre en ligne.");
-}
-
-/* ---- publish to GitHub ---- */
-function settings(){ return JSON.parse(localStorage.getItem(LS_SET) || "{}"); }
-function saveSettings(){
-  localStorage.setItem(LS_SET, JSON.stringify({
-    owner: document.getElementById("s_owner").value.trim(),
-    repo: document.getElementById("s_repo").value.trim(),
-    branch: document.getElementById("s_branch").value.trim() || "main",
-    token: document.getElementById("s_token").value.trim(),
-  }));
-  togglePanel('setPanel'); setStatus("ok","Réglages enregistrés (dans ce navigateur).");
-}
-function b64utf8(str){ return btoa(unescape(encodeURIComponent(str))); }
-
-async function ghPut(cfg, path, contentB64, message){
-  const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${path}`;
-  const headers = {Authorization:"Bearer "+cfg.token, Accept:"application/vnd.github+json"};
-  let sha;
-  const get = await fetch(url+`?ref=${cfg.branch}`, {headers});
-  if(get.ok) sha = (await get.json()).sha;
-  const res = await fetch(url, {method:"PUT", headers, body: JSON.stringify(
-    {message, content: contentB64, branch: cfg.branch, ...(sha?{sha}:{})}
-  )});
-  if(!res.ok) throw new Error(`${path} : ${res.status} ${(await res.json()).message||""}`);
-}
-
-async function publish(){
-  const cfg = settings();
-  if(!cfg.owner || !cfg.repo || !cfg.token){
-    togglePanel('setPanel');
-    return setStatus("err","Configurez d'abord le dépôt et le token dans ⚙ Réglages.");
-  }
-  const btn = document.getElementById("pubBtn");
+  const btn = document.querySelector("#addPanel .btn.red");
   btn.disabled = true;
   try{
-    setStatus("info","Publication en cours…");
-    for(const [fname, dataURL] of Object.entries(draft.images)){
-      await ghPut(cfg, "images/"+fname, dataURL.split(",")[1], "admin: ajout image "+fname);
+    let img = "images/placeholder.jpg";
+    if(pendingImg?.file){
+      setStatus("info","Envoi de la photo…");
+      img = await uploadProductImage(pendingImg.file, id);
     }
-    await ghPut(cfg, "products.js", b64utf8(fileContent()), "admin: mise à jour du catalogue");
-    draft.images = {}; saveDraft();
-    base = draft.products.map(p=>({...p})); renderCounter();
-    setStatus("ok","✅ Publié ! Le site sera à jour d'ici ~1 minute (cache GitHub Pages).");
+    const row = {
+      id, name,
+      brand: document.getElementById("f_brand").value.trim() || "—",
+      size:  document.getElementById("f_size").value.trim() || "",
+      cat:   document.getElementById("f_cat").value,
+      pro:   document.getElementById("f_pro").value === "true",
+      price: priceRaw === "" ? null : parseFloat(priceRaw),
+      img
+    };
+    const { data, error } = await sb.from("products").insert(row).select().single();
+    if(error) throw error;
+    PRODUCTS.push(data);
+    render();
+    const tr = document.querySelector(`tr[data-id="${id}"]`);
+    if(tr){ tr.classList.add("row-enter"); tr.addEventListener("animationend", ()=>tr.classList.remove("row-enter"), {once:true}); }
+    togglePanel("addPanel");
+    ["f_name","f_brand","f_size","f_price"].forEach(i=>document.getElementById(i).value="");
+    document.getElementById("f_preview").style.display="none"; pendingImg=null;
+    setStatus("ok",`« ${esc(name)} » ajouté au catalogue.`);
   }catch(e){
-    setStatus("err","Échec de la publication — "+esc(e.message));
+    setStatus("err","Échec de l'ajout — "+esc(e.message));
   }finally{ btn.disabled = false; }
 }
 
-/* ---- init ---- */
-load(); render();
-const s = settings();
-if(s.owner) document.getElementById("s_owner").value = s.owner;
-if(s.repo)  document.getElementById("s_repo").value  = s.repo;
-document.getElementById("s_branch").value = s.branch || "main";
-if(s.token) document.getElementById("s_token").value = s.token;
+/* ---- one-time legacy import (temporary — removed once migration is verified) ---- */
+async function importLegacyCatalogue(){
+  const legacy = ((window.KT_DATA||{}).products) || [];
+  if(!legacy.length) return setStatus("err","products.js introuvable ou vide — rien à importer.");
+  if(!confirm(`Importer/actualiser ${legacy.length} produits depuis products.js ?`)) return;
+  setStatus("info","Import en cours…");
+  const rows = legacy.map(p => ({
+    id: p.id, name: p.name, brand: p.brand, size: p.size,
+    cat: p.cat, pro: !!p.pro, price: p.price ?? null, img: p.img
+  }));
+  const { error } = await sb.from("products").upsert(rows, { onConflict: "id" });
+  if(error) return setStatus("err","Échec de l'import — "+esc(error.message));
+  setStatus("ok", `${rows.length} produits importés/à jour.`);
+  await loadProducts();
+}
 </script>
 </body>
 </html>
