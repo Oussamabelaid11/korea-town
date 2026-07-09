@@ -1,4 +1,4 @@
-/* Catalogue Korea Town — généré/modifié via admin.html
+/* Catalogue Asianova — généré/modifié via admin.html
    price : montant en TND (nombre) ou null = "Prix sur demande" */
 window.KT_DATA = {
   "updated": "2026-07-03",

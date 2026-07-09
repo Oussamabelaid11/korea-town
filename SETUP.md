@@ -1,4 +1,4 @@
-# Korea Town — Supabase setup checklist
+# Asianova — Supabase setup checklist
 
 ## A. In the Supabase dashboard (do these once)
 

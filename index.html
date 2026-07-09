@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Korea Town — Épicerie Asiatique | Détail &amp; Pro</title>
-<meta name="description" content="Korea Town : votre épicerie asiatique en Tunisie. Produits japonais, coréens, thaïlandais et vietnamiens — au détail et en gros pour les restaurants.">
+<title>Asianova — Épicerie Asiatique | Détail &amp; Pro</title>
+<meta name="description" content="Asianova : votre épicerie asiatique en Tunisie. Produits japonais, coréens, thaïlandais et vietnamiens — au détail et en gros pour les restaurants.">
 <style>
   :root{
     --red:#C8102E; --red-dark:#9B0B22; --ink:#1a1a1a; --cream:#faf6f0;
@@ -34,7 +34,6 @@
   .hero p{margin-top:12px;color:#e6d9d9;max-width:640px;margin-inline:auto;font-size:1.05rem}
   .hero .cta{display:inline-block;margin-top:22px;background:var(--red);padding:12px 28px;border-radius:30px;font-weight:600;transition:.2s}
   .hero .cta:hover{background:#e01535}
-  .hero .hangul{font-size:.95rem;letter-spacing:6px;color:var(--gold);margin-bottom:8px}
   /* Filters */
   .filters{max-width:1200px;margin:26px auto 6px;padding:0 20px;display:flex;gap:10px;flex-wrap:wrap}
   .chip{border:1.5px solid #d8d0c6;background:#fff;padding:8px 18px;border-radius:22px;cursor:pointer;font-size:.9rem;transition:.15s}
@@ -119,8 +118,8 @@
   <div class="topbar">🚚 Livraison en Tunisie — Tarifs professionnels pour restaurants sur demande</div>
   <div class="nav">
     <a href="#" class="logo">
-      <b>KOREA <span>TOWN</span></b>
-      <small>ÉPICERIE ASIATIQUE · 코리아 타운</small>
+      <b>ASIA<span>NOVA</span></b>
+      <small>ÉPICERIE ASIATIQUE</small>
     </a>
     <div class="search">
       <input id="q" type="search" placeholder="Rechercher un produit (ex : sauce soja, nori, curry…)" oninput="render()">
@@ -131,7 +130,6 @@
 </header>
 
 <section class="hero">
-  <div class="hangul">코리아 타운</div>
   <h1>Les saveurs d'Asie, <span>livrées chez vous</span></h1>
   <p>Produits japonais, coréens, thaïlandais et vietnamiens sélectionnés pour les particuliers et les professionnels de la restauration. Commandez en quelques clics via WhatsApp.</p>
   <a class="cta" href="#catalogue">Voir le catalogue</a>
@@ -146,10 +144,10 @@
 </section>
 
 <footer>
-  <b>KOREA TOWN — Épicerie Asiatique</b><br>
+  <b>ASIANOVA — Épicerie Asiatique</b><br>
   Commandes &amp; devis : <span class="wa" id="waNum">WhatsApp</span><br>
   Détail &amp; gros · Livraison en Tunisie<br>
-  © <span id="yr"></span> Korea Town. Tous droits réservés.<br>
+  © <span id="yr"></span> Asianova. Tous droits réservés.<br>
   <a href="admin.html" style="color:#555;font-size:.78rem">Accès gestion</a>
 </footer>
 
@@ -176,7 +174,7 @@
 /* ========= CONFIGURATION =========
    Remplacez le numéro ci-dessous par votre numéro WhatsApp
    au format international SANS le signe + (Tunisie : 216...)  */
-const WHATSAPP_NUMBER = "21600000000";
+const WHATSAPP_NUMBER = "21624502504";
 /* ================================= */
 
 const CATS = {
@@ -305,7 +303,7 @@ function checkout(){
   const totalLine = allPriced
     ? `\n\nTotal estimé : ${fmtTND.format(entries.reduce((s,[p,q]) => s + p.price*q, 0))}` : "";
   const msg = encodeURIComponent(
-    "Bonjour Korea Town 👋\nJe souhaite commander :\n\n" + lines.join("\n") + totalLine +
+    "Bonjour Asianova 👋\nJe souhaite commander :\n\n" + lines.join("\n") + totalLine +
     "\n\nMerci de me confirmer les prix, la disponibilité et la livraison."
   );
   window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, "_blank");
